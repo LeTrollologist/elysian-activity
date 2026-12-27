@@ -37,6 +37,7 @@ body {
   min-width: 320px;
   min-height: 100dvh;
   overflow: hidden;
+  overscroll-behavior: none;
   color: var(--text);
   background:
     radial-gradient(1100px 700px at 12% -10%, rgba(155, 130, 255, 0.13), transparent 65%),
@@ -53,6 +54,7 @@ input {
 button,
 select {
   color: inherit;
+  touch-action: manipulation;
 }
 
 button {
@@ -147,6 +149,11 @@ input:focus-visible {
   height: 100dvh;
   display: flex;
   flex-direction: column;
+  padding:
+    env(safe-area-inset-top, 0)
+    env(safe-area-inset-right, 0)
+    env(safe-area-inset-bottom, 0)
+    env(safe-area-inset-left, 0);
 }
 
 .topbar {
@@ -701,6 +708,23 @@ input:focus-visible {
 
   .modal-card {
     padding: 20px;
+  }
+}
+
+@media (pointer: coarse) {
+  .btn,
+  .select,
+  .tool {
+    min-height: 44px;
+  }
+
+  .icon-button {
+    width: 44px;
+  }
+
+  .swatch {
+    width: 34px;
+    height: 34px;
   }
 }
 

@@ -27,14 +27,21 @@ These settings are required once on the Elysian Discord application:
 
 - **OAuth2 → Redirects:** add `https://127.0.0.1` (the placeholder used by the
   Embedded App SDK).
-- **Activities → Settings:** enable Activities. The default "Launch" entry
-  point command is what the Activity SDK handshake needs.
-- **Activities → URL Mappings:** add these in this order:
-  1. `/tunnel/{subdomain}` → `{subdomain}.trycloudflare.com`
-  2. `/` → `letrollologist.github.io/elysian-activity`
+- **Activities → Settings:** enable Activities. Under **Supported Platforms**,
+  check **Web**, **iOS**, and **Android**. Leave **Proxy Authentication** off;
+  the Activity uses its own OAuth session. Set **Maximum Participants** high
+  enough for your group (5 is enough for the current server). The phone/tablet
+  orientation lock defaults can stay **Unlocked**, or set phones to
+  **Landscape** if you want to force the 16:9 board sideways.
+- **Activities → URL Mappings:** set the **Root Mapping** to
+  `/` → `letrollologist.github.io/elysian-activity`. Then click
+  **Add Another URL Mapping** under **Proxy Path Mappings** and add
+  `/tunnel/{subdomain}` → `{subdomain}.trycloudflare.com`. Do not include
+  `https://` in either target, and keep the `{subdomain}` placeholder.
 
-  Longer prefixes must come before shorter ones. Add the bot/app to the server
-  or test as a developer/tester as required by Discord's Activity rollout.
+  Add the bot/app to the server or test as a developer/tester as required by
+  Discord's Activity rollout. The client supports touch input and safe-area
+  insets on both mobile platforms.
 
 The Elysian bot's command registration preserves the Activity's
 `PRIMARY_ENTRY_POINT` command; do not bulk-overwrite guild commands from another
