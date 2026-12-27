@@ -47,8 +47,10 @@ These settings are required once on the Elysian Discord application:
 - **Activities → URL Mappings:** set the **Root Mapping** to
   `/` → `letrollologist.github.io/elysian-activity`. Then click
   **Add Another URL Mapping** under **Proxy Path Mappings** and add
-  `/tunnel/{subdomain}` → `{subdomain}.trycloudflare.com`. Do not include
-  `https://` in either target, and keep the `{subdomain}` placeholder.
+  `/tunnel/{subdomain}` → `{subdomain}.trycloudflare.com`, plus
+  `/youtube` → `www.youtube.com` for the Watch party (Discord's Activity
+  sandbox blocks direct YouTube scripts/frames). Do not include `https://` in
+  any target, and keep the `{subdomain}` placeholder.
 
   Add the bot/app to the server or test as a developer/tester as required by
   Discord's Activity rollout. The client supports touch input and safe-area

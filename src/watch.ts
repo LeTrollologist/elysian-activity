@@ -1,3 +1,6 @@
+import { patchUrlMappings } from "@discord/embedded-app-sdk";
+
+import { isDiscordActivity } from "./discord";
 import type { ActivityConnection } from "./types";
 
 type WatchMode = "solo" | "group";
@@ -40,7 +43,7 @@ interface YTPlayerEvent {
 
 interface YTNamespace {
   Player: new (
-    elementId: string,
+    element: string | HTMLElement,
     options: {
       width?: string;
       height?: string;
@@ -60,9 +63,29 @@ interface YouTubeWindow extends Window {
 }
 
 let youtubeApiPromise: Promise<YTNamespace> | null = null;
+let youtubeMappingInstalled = false;
 
-function loadYouTubeApi(): Promise<YTNamespace> {
+const YOUTUBE_MAPPING_ERROR =
+  "Discord blocked the YouTube player. Add a /youtube -> www.youtube.com mapping under Activities -> URL Mappings, then reopen the Activity.";
+
+function installYoutubeMapping(): void {
+  if (youtubeMappingInstalled) {
+    return;
+  }
+  patchUrlMappings([{ prefix: "/youtube", target: "www.youtube.com" }], {
+    patchFetch: false,
+    patchWebSocket: false,
+    patchXhr: false,
+    patchSrcAttributes: true,
+  });
+  youtubeMappingInstalled = true;
+}
+
+function loadYouTubeApi(mapped: boolean): Promise<YTNamespace> {
   const win = window as YouTubeWindow;
+  if (mapped) {
+    installYoutubeMapping();
+  }
   if (win.YT?.Player) {
     return Promise.resolve(win.YT);
   }
@@ -70,31 +93,53 @@ function loadYouTubeApi(): Promise<YTNamespace> {
     return youtubeApiPromise;
   }
   youtubeApiPromise = new Promise<YTNamespace>((resolve, reject) => {
+    let settled = false;
+    let script: HTMLScriptElement | null = null;
+    const fail = (message: string): void => {
+      if (settled) {
+        return;
+      }
+      settled = true;
+      script?.remove();
+      youtubeApiPromise = null;
+      reject(new Error(message));
+    };
+    const succeed = (youtube: YTNamespace): void => {
+      if (settled) {
+        return;
+      }
+      settled = true;
+      resolve(youtube);
+    };
     const previous = win.onYouTubeIframeAPIReady;
     win.onYouTubeIframeAPIReady = () => {
       previous?.();
       if (win.YT?.Player) {
-        resolve(win.YT);
+        succeed(win.YT);
       } else {
-        reject(new Error("The YouTube player didn't initialize."));
+        fail("The YouTube player didn't initialize.");
       }
     };
-    const existing = document.querySelector<HTMLScriptElement>(
-      'script[src="https://www.youtube.com/iframe_api"]',
+    script = document.querySelector<HTMLScriptElement>(
+      'script[data-elysian-youtube]',
     );
-    if (!existing) {
-      const script = document.createElement("script");
-      script.src = "https://www.youtube.com/iframe_api";
+    if (!script) {
+      script = document.createElement("script");
+      script.dataset.elysianYoutube = "1";
+      script.src = mapped ? "/youtube/iframe_api" : "https://www.youtube.com/iframe_api";
       script.async = true;
+      script.addEventListener("error", () => {
+        fail(mapped ? YOUTUBE_MAPPING_ERROR : "The YouTube player couldn't load. Check your connection and try again.");
+      });
       document.head.appendChild(script);
     }
     window.setTimeout(() => {
       if (win.YT?.Player) {
-        resolve(win.YT);
+        succeed(win.YT);
       } else {
-        reject(new Error("The YouTube player couldn't load. Check your connection and try again."));
+        fail(mapped ? YOUTUBE_MAPPING_ERROR : "The YouTube player couldn't load. Check your connection and try again.");
       }
-    }, 20_000);
+    }, mapped ? 12_000 : 20_000);
   });
   return youtubeApiPromise;
 }
@@ -159,6 +204,8 @@ export class WatchPartyController {
   private readonly apiBase: string;
   private readonly token: string;
   private readonly channelId: string | null;
+  private readonly sdk: ActivityConnection["sdk"];
+  private readonly mapped: boolean;
 
   private readonly soloButton: HTMLButtonElement;
   private readonly groupButton: HTMLButtonElement;
@@ -187,6 +234,8 @@ export class WatchPartyController {
     this.apiBase = connection.apiBase;
     this.token = connection.session.activity_token;
     this.channelId = connection.sdk.channelId ?? null;
+    this.sdk = connection.sdk;
+    this.mapped = isDiscordActivity();
 
     this.soloButton = byId<HTMLButtonElement>("watch-solo");
     this.groupButton = byId<HTMLButtonElement>("watch-group");
@@ -216,11 +265,7 @@ export class WatchPartyController {
     });
     this.openButton.addEventListener("click", () => {
       if (this.videoId) {
-        window.open(
-          `https://www.youtube.com/watch?v=${encodeURIComponent(this.videoId)}`,
-          "_blank",
-          "noopener,noreferrer",
-        );
+        void this.openOnYouTube(this.videoId);
       }
     });
     this.seekInput.addEventListener("input", () => this.previewSeek());
@@ -282,10 +327,11 @@ export class WatchPartyController {
       this.send({ type: "load", video_id: videoId });
       return;
     }
+    this.videoId = videoId;
+    this.playing = false;
+    this.updateControls();
     try {
-      const player = await this.ensurePlayer();
-      this.videoId = videoId;
-      this.playing = false;
+      const player = await this.ensurePlayer(videoId);
       player.cueVideoById({ videoId, startSeconds: 0 });
       this.emptyElement.classList.add("hidden");
       this.updateControls();
@@ -296,22 +342,29 @@ export class WatchPartyController {
     }
   }
 
-  private async ensurePlayer(): Promise<YTPlayer> {
+  private async ensurePlayer(videoId: string): Promise<YTPlayer> {
     if (this.player) {
       return this.player;
     }
     if (!this.playerPromise) {
       this.playerPromise = (async () => {
-        const youtube = await loadYouTubeApi();
+        const youtube = await loadYouTubeApi(this.mapped);
         return await new Promise<YTPlayer>((resolve, reject) => {
-          const player = new youtube.Player(this.playerElement.id, {
+          const target = this.mapped
+            ? this.mappedPlayerFrame(videoId)
+            : document.createElement("div");
+          if (!this.mapped) {
+            target.id = "watch-player-surface";
+          }
+          this.playerElement.replaceChildren(target);
+          const player = new youtube.Player(target, {
             width: "100%",
             height: "100%",
             playerVars: {
               autoplay: 0,
               controls: 0,
               disablekb: 1,
-              fs: 0,
+              fs: 1,
               iv_load_policy: 3,
               modestbranding: 1,
               playsinline: 1,
@@ -325,7 +378,10 @@ export class WatchPartyController {
               },
             },
           });
-          window.setTimeout(() => reject(new Error("The YouTube player didn't become ready.")), 20_000);
+          window.setTimeout(
+            () => reject(new Error("The YouTube player didn't become ready.")),
+            20_000,
+          );
           void player;
         });
       })();
@@ -337,6 +393,30 @@ export class WatchPartyController {
       this.playerPromise = null;
       throw error;
     }
+  }
+
+  private mappedPlayerFrame(videoId: string): HTMLIFrameElement {
+    const iframe = document.createElement("iframe");
+    iframe.id = "watch-player-surface";
+    const origin = encodeURIComponent(window.location.origin);
+    iframe.src = `/youtube/embed/${encodeURIComponent(videoId)}?enablejsapi=1&origin=${origin}&autoplay=0&fs=1&playsinline=1&rel=0`;
+    iframe.allow = "autoplay; fullscreen; encrypted-media; picture-in-picture";
+    iframe.allowFullscreen = true;
+    iframe.referrerPolicy = "strict-origin-when-cross-origin";
+    return iframe;
+  }
+
+  private async openOnYouTube(videoId: string): Promise<void> {
+    const url = `https://www.youtube.com/watch?v=${encodeURIComponent(videoId)}`;
+    try {
+      const result = await this.sdk.commands.openExternalLink({ url });
+      if (result.opened) {
+        return;
+      }
+    } catch {
+      // Fall back to a normal browser tab in local development.
+    }
+    window.open(url, "_blank", "noopener,noreferrer");
   }
 
   private onPlayerState(state: number): void {
@@ -400,7 +480,7 @@ export class WatchPartyController {
       return;
     }
     try {
-      const player = await this.ensurePlayer();
+      const player = await this.ensurePlayer(this.videoId);
       if (this.playing) {
         player.pauseVideo();
       } else {
@@ -421,7 +501,7 @@ export class WatchPartyController {
       return;
     }
     try {
-      const player = await this.ensurePlayer();
+      const player = await this.ensurePlayer(this.videoId);
       player.seekTo(target, true);
     } catch (error) {
       this.setStatus(errorMessage(error));
@@ -530,8 +610,9 @@ export class WatchPartyController {
       this.setStatus("The room is waiting for someone to load a video.");
       return;
     }
+    const previousVideoId = this.videoId;
     try {
-      const player = await this.ensurePlayer();
+      const player = await this.ensurePlayer(state.video_id);
       let target = Math.max(0, state.position);
       if (state.playing) {
         const changedAt = Date.parse(state.updated_at);
@@ -539,8 +620,7 @@ export class WatchPartyController {
           target += Math.max(0, (Date.now() - changedAt) / 1_000);
         }
       }
-      if (this.videoId !== state.video_id) {
-        this.videoId = state.video_id;
+      if (previousVideoId !== state.video_id) {
         if (state.playing) {
           player.loadVideoById({ videoId: state.video_id, startSeconds: target });
         } else {
@@ -558,11 +638,15 @@ export class WatchPartyController {
           player.seekTo(target, true);
         }
       }
+      this.videoId = state.video_id;
       this.playing = state.playing;
       this.updateControls();
       this.setStatus("Group mode. Everyone in this channel follows the same player.");
       this.updateProgress();
     } catch (error) {
+      this.videoId = state.video_id;
+      this.playing = state.playing;
+      this.updateControls();
       this.setStatus(errorMessage(error));
     }
   }
