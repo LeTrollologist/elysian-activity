@@ -1,0 +1,62 @@
+# Elysian Whiteboard Activity
+
+The Discord Activity front end for Elysian's shared whiteboards. The UI is a
+static site hosted on GitHub Pages; the authoritative whiteboard data and
+WebSocket live in the Elysian API on the Elysian host.
+
+## How it works
+
+1. Discord loads this static site through the app's Activity URL mapping.
+2. The client authorizes with the Embedded App SDK using OAuth2 + PKCE.
+3. It asks the Elysian API (through the app's tunnel URL mapping) to exchange
+   the code. The API verifies the Discord member and the Elysian server, then
+   returns a short-lived Elysian session token and the Discord access token.
+4. The client opens `/api/whiteboards` and a WebSocket on the Elysian API for
+   the selected board.
+5. Board selection, strokes, text, shapes, clearing, and erasing all use the
+   same Elysian whiteboard records as `/board` in Discord.
+
+`public/runtime-config.json` carries the current Quick Tunnel subdomain. It is
+updated by the Elysian Activity tunnel script. The API base is always a
+Discord-proxied path (`/tunnel/<subdomain>`), never a direct public URL.
+
+## Discord Developer Portal setup
+
+These settings are required once on the Elysian Discord application:
+
+- **OAuth2 → Redirects:** add `https://127.0.0.1` (the placeholder used by the
+  Embedded App SDK).
+- **Activities → Settings:** enable Activities. The default "Launch" entry
+  point command is what the Activity SDK handshake needs.
+- **Activities → URL Mappings:** add these in this order:
+  1. `/tunnel/{subdomain}` → `{subdomain}.trycloudflare.com`
+  2. `/` → `letrollologist.github.io/elysian-activity`
+
+  Longer prefixes must come before shorter ones. Add the bot/app to the server
+  or test as a developer/tester as required by Discord's Activity rollout.
+
+The Elysian bot's command registration preserves the Activity's
+`PRIMARY_ENTRY_POINT` command; do not bulk-overwrite guild commands from another
+tool without preserving it.
+
+## Development
+
+```sh
+npm install
+npm run typecheck
+npm run build
+npm run dev
+```
+
+The built site is in `dist/`. GitHub Actions builds it and deploys it to Pages
+on every push to `main`.
+
+For local browser testing outside Discord, Vite proxies `/api` to
+`http://127.0.0.1:3000`, and the client has a development-only
+`?dev=1&token=<Elysian Activity session>` path. That path is gated by
+`import.meta.env.DEV` and is not active in the production build.
+
+## Repository
+
+- Source and issues: <https://github.com/LeTrollologist/elysian-activity>
+- Discord server app id: `1586416419967340666`

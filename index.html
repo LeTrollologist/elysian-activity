@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#0b0e17" />
+    <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+    <title>Elysian Whiteboard</title>
+  </head>
+  <body>
+    <div id="boot" class="boot">
+      <div class="boot-card">
+        <div class="brand-mark huge" aria-hidden="true">✦</div>
+        <h1>Elysian Whiteboard</h1>
+        <p id="boot-message" class="boot-message">Connecting to Discord…</p>
+        <button id="boot-reload" class="btn primary hidden" type="button">Reload</button>
+      </div>
+    </div>
+
+    <div id="app" class="app hidden">
+      <header class="topbar">
+        <div class="brand">
+          <span class="brand-mark" aria-hidden="true">✦</span>
+          <div class="brand-copy">
+            <span class="brand-name">Elysian</span>
+            <span id="channel-label" class="channel-label"></span>
+          </div>
+        </div>
+
+        <div class="board-controls">
+          <label class="sr-only" for="board-select">Whiteboard</label>
+          <select id="board-select" class="select" aria-label="Whiteboard"></select>
+          <button id="new-board" class="btn ghost" type="button">New board</button>
+          <button
+            id="refresh-boards"
+            class="btn ghost icon-button"
+            type="button"
+            title="Refresh boards"
+            aria-label="Refresh boards"
+          >
+            ↻
+          </button>
+        </div>
+
+        <div class="presence">
+          <span id="connection" class="connection" data-state="connecting">
+            <span class="connection-dot" aria-hidden="true"></span>
+            <span id="connection-label">Connecting</span>
+          </span>
+          <div id="participants" class="participants" aria-label="People in this activity"></div>
+        </div>
+      </header>
+
+      <main class="stage">
+        <aside class="tools" aria-label="Whiteboard tools">
+          <section class="tool-section">
+            <span class="section-label">Tools</span>
+            <div id="tool-buttons" class="tool-grid">
+              <button class="tool active" data-tool="pen" type="button" aria-pressed="true">Pen</button>
+              <button class="tool" data-tool="line" type="button" aria-pressed="false">Line</button>
+              <button class="tool" data-tool="rect" type="button" aria-pressed="false">Box</button>
+              <button class="tool" data-tool="ellipse" type="button" aria-pressed="false">Oval</button>
+              <button class="tool" data-tool="text" type="button" aria-pressed="false">Text</button>
+              <button class="tool" data-tool="eraser" type="button" aria-pressed="false">Erase</button>
+            </div>
+          </section>
+
+          <section class="tool-section">
+            <span class="section-label">Colour</span>
+            <div id="swatches" class="swatches" role="group" aria-label="Drawing colour"></div>
+          </section>
+
+          <section class="tool-section">
+            <label class="width-control" for="width">
+              <span class="section-label">Width</span>
+              <input id="width" class="width-range" type="range" min="1" max="24" value="4" />
+            </label>
+          </section>
+
+          <button id="clear-board" class="btn danger" type="button">Clear board</button>
+        </aside>
+
+        <section class="canvas-wrap">
+          <canvas id="board" aria-label="Shared whiteboard"></canvas>
+          <div id="canvas-hint" class="canvas-hint">Pick a tool and start drawing.</div>
+        </section>
+      </main>
+
+      <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+    </div>
+
+    <div id="modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+      <div class="modal-card">
+        <h2 id="modal-title"></h2>
+        <p id="modal-copy" class="muted"></p>
+        <input id="modal-input" class="modal-input" type="text" autocomplete="off" />
+        <div class="modal-actions">
+          <button id="modal-cancel" class="btn ghost" type="button">Cancel</button>
+          <button id="modal-confirm" class="btn primary" type="button">Confirm</button>
+        </div>
+      </div>
+    </div>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
