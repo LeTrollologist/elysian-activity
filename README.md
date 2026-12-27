@@ -1,9 +1,10 @@
-# Elysian Whiteboard Activity
+# Elysian Activity
 
-The Discord Activity front end for Elysian's shared whiteboards. The UI is a
-static site hosted on GitHub Pages at
+The Discord Activity front end for Elysian's shared whiteboards and YouTube
+watch parties. The UI is a static site hosted on GitHub Pages at
 <https://letrollologist.github.io/elysian-activity/>; the authoritative
-whiteboard data and WebSocket live in the Elysian API on the Elysian host.
+whiteboard, watch-party rooms, and WebSockets live in the Elysian API on the
+Elysian host.
 
 ## How it works
 
@@ -16,6 +17,16 @@ whiteboard data and WebSocket live in the Elysian API on the Elysian host.
    the selected board.
 5. Board selection, strokes, text, shapes, clearing, and erasing all use the
    same Elysian whiteboard records as `/board` in Discord.
+6. The **Watch party** tab plays a YouTube URL or video ID. **Solo** keeps the
+   player local; **Group** connects to `/api/watch-parties/{channel_id}/ws` so
+   everyone in the same Activity channel follows one load/play/pause/seek state.
+   Room state is stored in SQLite and restored on reconnect.
+
+The player uses YouTube's official IFrame embed. It does not add an ad-blocker:
+YouTube ads are served from the same origin and are not reliably removed by
+Pi-hole/DNS filtering. Use a browser-level blocker or a privacy frontend such as
+Piped/Invidious if you need that; those are separate services and are not built
+into Elysian.
 
 `public/runtime-config.json` carries the current Quick Tunnel subdomain. It is
 updated by the Elysian Activity tunnel script. The API base is always a

@@ -27,7 +27,7 @@ export async function connectActivity(
 ): Promise<ActivityConnection> {
   if (!isDiscordActivity()) {
     throw new ActivityError(
-      "This Activity opens inside Discord. Go to #whiteboard in Elysium, open the App Launcher, and start Elysian.",
+      "This Activity opens inside Discord. Open the App Launcher in Elysium and start Elysian.",
       false,
     );
   }
@@ -83,7 +83,7 @@ export async function connectActivity(
     );
   }
 
-  onProgress("Opening the shared boards…");
+  onProgress("Opening Elysian…");
   return {
     sdk,
     apiBase: runtime.apiBase,

@@ -2,6 +2,7 @@ import "./style.css";
 
 import { ActivityError, connectActivity, isDiscordActivity } from "./discord";
 import type { ActivityConnection, Participant, UserProfile } from "./types";
+import { WatchPartyController } from "./watch";
 import { WhiteboardController } from "./whiteboard";
 
 const boot = document.getElementById("boot")!;
@@ -16,7 +17,7 @@ bootReload.addEventListener("click", () => {
 async function bootActivity(): Promise<void> {
   if (!isDiscordActivity() && !(import.meta.env.DEV && localDevRequested())) {
     bootMessage.textContent =
-      "This Activity opens inside Discord. Go to #whiteboard in Elysium, open the App Launcher, and start Elysian.";
+      "This Activity opens inside Discord. Open the App Launcher in Elysium and start Elysian.";
     return;
   }
 
@@ -27,10 +28,13 @@ async function bootActivity(): Promise<void> {
     }));
     const controller = new WhiteboardController(connection);
     await controller.start();
+    const watch = new WatchPartyController(connection);
+    watch.start();
 
     boot.classList.add("hidden");
     app.classList.remove("hidden");
     controller.refreshViewport();
+    installViewSwitch(controller, watch);
   } catch (error) {
     const message =
       error instanceof Error ? error.message : "The Elysian Activity could not start.";
@@ -41,6 +45,39 @@ async function bootActivity(): Promise<void> {
     app.classList.add("hidden");
     console.error("Elysian Activity failed to start:", error);
   }
+}
+
+function installViewSwitch(
+  whiteboard: WhiteboardController,
+  watch: WatchPartyController,
+): void {
+  const boardsView = document.getElementById("boards-view");
+  const watchView = document.getElementById("watch-view");
+  const boardControls = document.getElementById("board-controls");
+  const boardsTab = document.getElementById("show-boards");
+  const watchTab = document.getElementById("show-watch");
+  if (!boardsView || !watchView || !boardControls || !boardsTab || !watchTab) {
+    return;
+  }
+
+  const show = (view: "boards" | "watch"): void => {
+    const isWatch = view === "watch";
+    boardControls.classList.toggle("hidden", isWatch);
+    boardsView.classList.toggle("hidden", isWatch);
+    watchView.classList.toggle("hidden", !isWatch);
+    boardsTab.classList.toggle("active", !isWatch);
+    watchTab.classList.toggle("active", isWatch);
+    boardsTab.setAttribute("aria-selected", String(!isWatch));
+    watchTab.setAttribute("aria-selected", String(isWatch));
+    if (isWatch) {
+      watch.refreshViewport();
+    } else {
+      whiteboard.refreshViewport();
+    }
+  };
+
+  boardsTab.addEventListener("click", () => show("boards"));
+  watchTab.addEventListener("click", () => show("watch"));
 }
 
 function localDevRequested(): boolean {
