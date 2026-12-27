@@ -29,7 +29,7 @@
 
         <div class="view-switch" role="tablist" aria-label="Elysian views">
           <button id="show-boards" class="view-tab active" type="button" role="tab" aria-selected="true">Boards</button>
-          <button id="show-watch" class="view-tab" type="button" role="tab" aria-selected="false">Watch party</button>
+          <button id="show-watch" class="view-tab" type="button" role="tab" aria-selected="false">YouTube</button>
         </div>
 
         <div id="board-controls" class="board-controls">
@@ -96,7 +96,7 @@
           <header class="watch-head">
             <div>
               <p class="watch-eyebrow">YouTube</p>
-              <h2>Watch party</h2>
+              <h2>YouTube links</h2>
             </div>
             <div class="watch-mode" role="group" aria-label="Watch mode">
               <button id="watch-solo" class="seg active" type="button" aria-pressed="true">Solo</button>
@@ -114,13 +114,13 @@
               autocomplete="off"
               placeholder="Paste a YouTube URL or 11-character video ID"
             />
-            <button id="watch-load" class="btn primary" type="submit">Load video</button>
+            <button id="watch-load" class="btn primary" type="submit">Open video</button>
           </form>
 
           <div class="watch-player-wrap">
             <div id="watch-player"></div>
             <div id="watch-empty" class="watch-empty">
-              Load a YouTube video to start. Solo stays on this screen; Group keeps everyone in the channel together.
+              Discord blocks embedded YouTube video inside Activities. Paste a link and open it in YouTube. For synchronized audio, use /voice play in a voice channel.
             </div>
           </div>
 
@@ -141,7 +141,7 @@
             <span id="watch-time" class="watch-time">0:00 / 0:00</span>
           </div>
 
-          <p id="watch-status" class="watch-status muted">Solo mode. Nothing is shared.</p>
+          <p id="watch-status" class="watch-status muted">Paste a link to open it in YouTube. Group shares the same link.</p>
         </section>
       </main>
 

@@ -1,7 +1,7 @@
 # Elysian Activity
 
-The Discord Activity front end for Elysian's shared whiteboards and YouTube
-watch parties. The UI is a static site hosted on GitHub Pages at
+The Discord Activity front end for Elysian's shared whiteboards and YouTube link
+sharing. The UI is a static site hosted on GitHub Pages at
 <https://letrollologist.github.io/elysian-activity/>; the authoritative
 whiteboard, watch-party rooms, and WebSockets live in the Elysian API on the
 Elysian host.
@@ -17,16 +17,19 @@ Elysian host.
    the selected board.
 5. Board selection, strokes, text, shapes, clearing, and erasing all use the
    same Elysian whiteboard records as `/board` in Discord.
-6. The **Watch party** tab plays a YouTube URL or video ID. **Solo** keeps the
-   player local; **Group** connects to `/api/watch-parties/{channel_id}/ws` so
-   everyone in the same Activity channel follows one load/play/pause/seek state.
-   Room state is stored in SQLite and restored on reconnect.
+6. The **YouTube** tab shares a YouTube URL or video ID. It opens YouTube in the
+   user's browser instead of embedding the player. Discord's Activity CSP blocks
+   YouTube's IFrame script, frame, and `googlevideo.com` media, so an embedded
+   player cannot work without a media relay. **Solo** keeps the link local;
+   **Group** shares it over `/api/watch-parties/{channel_id}/ws` and
+   `watch_party_rooms`, and everyone opens the same video in their own browser.
+   Synchronized listening is handled by the bot's `/voice play` feature, not by
+   this tab.
 
-The player uses YouTube's official IFrame embed. It does not add an ad-blocker:
-YouTube ads are served from the same origin and are not reliably removed by
-Pi-hole/DNS filtering. Use a browser-level blocker or a privacy frontend such as
-Piped/Invidious if you need that; those are separate services and are not built
-into Elysian.
+The Activity does not add an ad-blocker. YouTube ads are served from the same
+origin and are not reliably removed by Pi-hole/DNS filtering. Use a
+browser-level blocker or a privacy frontend such as Piped/Invidious if you need
+that; those are separate services and are not built into Elysian.
 
 `public/runtime-config.json` carries the current Quick Tunnel subdomain. It is
 updated by the Elysian Activity tunnel script. The API base is always a
@@ -47,9 +50,8 @@ These settings are required once on the Elysian Discord application:
 - **Activities → URL Mappings:** set the **Root Mapping** to
   `/` → `letrollologist.github.io/elysian-activity`. Then click
   **Add Another URL Mapping** under **Proxy Path Mappings** and add
-  `/tunnel/{subdomain}` → `{subdomain}.trycloudflare.com`, plus
-  `/youtube` → `www.youtube.com` for the Watch party (Discord's Activity
-  sandbox blocks direct YouTube scripts/frames). Do not include `https://` in
+  `/tunnel/{subdomain}` → `{subdomain}.trycloudflare.com`. A `/youtube` mapping
+  is not needed; YouTube links open externally. Do not include `https://` in
   any target, and keep the `{subdomain}` placeholder.
 
   Add the bot/app to the server or test as a developer/tester as required by

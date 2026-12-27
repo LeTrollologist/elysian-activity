@@ -248,6 +248,8 @@ export class WatchPartyController {
     this.seekInput = byId<HTMLInputElement>("watch-seek");
     this.timeLabel = byId<HTMLElement>("watch-time");
     this.statusLabel = byId<HTMLElement>("watch-status");
+    this.emptyElement.textContent =
+      "Discord blocks embedded YouTube video inside Activities. Load a link, then use Open on YouTube. For synchronized audio, run /voice play in a voice channel.";
 
     if (!this.channelId) {
       this.groupButton.disabled = true;
@@ -318,27 +320,28 @@ export class WatchPartyController {
       return;
     }
     this.urlInput.value = videoId;
-    if (this.mode === "group") {
-      if (!this.groupSocketOpen()) {
-        this.setStatus("The channel watch party is still connecting. Try again in a moment.");
-        return;
-      }
-      this.setStatus("Loading the video for everyone…");
-      this.send({ type: "load", video_id: videoId });
-      return;
-    }
     this.videoId = videoId;
     this.playing = false;
     this.updateControls();
-    try {
-      const player = await this.ensurePlayer(videoId);
-      player.cueVideoById({ videoId, startSeconds: 0 });
-      this.emptyElement.classList.add("hidden");
-      this.updateControls();
-      this.updateProgress();
-      this.setStatus("Solo mode. Nothing is shared.");
-    } catch (error) {
-      this.setStatus(errorMessage(error));
+
+    let shared = false;
+    if (this.mode === "group" && this.groupSocketOpen()) {
+      this.send({ type: "load", video_id: videoId });
+      shared = true;
+    }
+    void this.openOnYouTube(videoId);
+    if (shared) {
+      this.setStatus(
+        "Opened YouTube in your browser. Everyone in the group room has the same link; each browser controls its own playback. For synchronized audio, use /voice play in a voice channel.",
+      );
+    } else if (this.mode === "group") {
+      this.setStatus(
+        "Opened YouTube in your browser. The group room is still connecting, so this link isn't shared yet.",
+      );
+    } else {
+      this.setStatus(
+        "Opened YouTube in your browser. Discord blocks embedded YouTube inside Activities. For synchronized audio, use /voice play in a voice channel.",
+      );
     }
   }
 
@@ -464,7 +467,7 @@ export class WatchPartyController {
     this.seekInput.disabled = !hasVideo || !this.player;
     this.openButton.disabled = !hasVideo;
     this.toggleButton.textContent = this.playing ? "Pause" : "Play";
-    this.emptyElement.classList.toggle("hidden", hasVideo);
+    this.emptyElement.classList.toggle("hidden", hasVideo && this.player !== null);
   }
 
   private async togglePlayback(): Promise<void> {
@@ -539,7 +542,7 @@ export class WatchPartyController {
     socket.addEventListener("open", () => {
       this.reconnectDelay = 1_200;
       if (this.mode === "group") {
-        this.setStatus("Group mode. Everyone in this channel follows the same player.");
+        this.setStatus("Group mode. Everyone in this channel shares the same video link.");
       }
     });
     socket.addEventListener("message", (event) => {
@@ -560,7 +563,7 @@ export class WatchPartyController {
         this.socket = null;
       }
       if (this.mode === "group") {
-        this.setStatus("Watch party connection lost. Reconnecting…");
+        this.setStatus("Group link connection lost. Reconnecting…");
         this.scheduleReconnect();
       }
     });
@@ -610,45 +613,13 @@ export class WatchPartyController {
       this.setStatus("The room is waiting for someone to load a video.");
       return;
     }
-    const previousVideoId = this.videoId;
-    try {
-      const player = await this.ensurePlayer(state.video_id);
-      let target = Math.max(0, state.position);
-      if (state.playing) {
-        const changedAt = Date.parse(state.updated_at);
-        if (Number.isFinite(changedAt)) {
-          target += Math.max(0, (Date.now() - changedAt) / 1_000);
-        }
-      }
-      if (previousVideoId !== state.video_id) {
-        if (state.playing) {
-          player.loadVideoById({ videoId: state.video_id, startSeconds: target });
-        } else {
-          player.cueVideoById({ videoId: state.video_id, startSeconds: target });
-        }
-      } else {
-        if (state.playing) {
-          if (player.getPlayerState() !== 1) {
-            player.playVideo();
-          }
-        } else if (player.getPlayerState() === 1) {
-          player.pauseVideo();
-        }
-        if (Math.abs(this.currentTime() - target) > 1.5) {
-          player.seekTo(target, true);
-        }
-      }
-      this.videoId = state.video_id;
-      this.playing = state.playing;
-      this.updateControls();
-      this.setStatus("Group mode. Everyone in this channel follows the same player.");
-      this.updateProgress();
-    } catch (error) {
-      this.videoId = state.video_id;
-      this.playing = state.playing;
-      this.updateControls();
-      this.setStatus(errorMessage(error));
-    }
+    this.videoId = state.video_id;
+    this.urlInput.value = state.video_id;
+    this.playing = false;
+    this.updateControls();
+    this.setStatus(
+      "Group video selected. Open it in YouTube; Discord blocks embedded playback in Activities. For synchronized audio, use /voice play in a voice channel.",
+    );
   }
 
   private remoteReset(): void {
