@@ -305,11 +305,11 @@ export class WatchPartyController {
     this.soloButton.setAttribute("aria-pressed", String(mode === "solo"));
     this.groupButton.setAttribute("aria-pressed", String(mode === "group"));
     if (mode === "group") {
-      this.setStatus("Joining the channel watch party…");
+      this.setStatus("Joining the group link room…");
       this.connectGroup();
     } else {
       this.disconnectGroup();
-      this.setStatus("Solo mode. Nothing is shared.");
+      this.setStatus("Solo link. Only you see it.");
     }
   }
 
