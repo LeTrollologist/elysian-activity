@@ -39,7 +39,7 @@ The Elysian bot's command registration preserves the Activity's
 `PRIMARY_ENTRY_POINT` command; do not bulk-overwrite guild commands from another
 tool without preserving it.
 
-## Development
+## Development and deployment
 
 ```sh
 npm install
@@ -48,8 +48,11 @@ npm run build
 npm run dev
 ```
 
-The built site is in `dist/`. GitHub Actions builds it and deploys it to Pages
-on every push to `main`.
+The built site is in `dist/`. `npm run pages` rebuilds and copies the static
+site into `docs/`. GitHub Pages is served from the `docs/` directory on `main`,
+so the Activity tunnel can update `docs/runtime-config.json` directly without a
+CI build. The `public/runtime-config.json` source is kept in step with it for
+future page rebuilds.
 
 For local browser testing outside Discord, Vite proxies `/api` to
 `http://127.0.0.1:3000`, and the client has a development-only
