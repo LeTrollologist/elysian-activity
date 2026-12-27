@@ -474,6 +474,10 @@ export class WatchPartyController {
     if (!this.videoId) {
       return;
     }
+    if (!this.player) {
+      this.setStatus("Playback happens in the YouTube tab.");
+      return;
+    }
     if (this.mode === "group") {
       this.send(
         this.playing
@@ -482,20 +486,15 @@ export class WatchPartyController {
       );
       return;
     }
-    try {
-      const player = await this.ensurePlayer(this.videoId);
-      if (this.playing) {
-        player.pauseVideo();
-      } else {
-        player.playVideo();
-      }
-    } catch (error) {
-      this.setStatus(errorMessage(error));
+    if (this.playing) {
+      this.player.pauseVideo();
+    } else {
+      this.player.playVideo();
     }
   }
 
   private async seek(position: number): Promise<void> {
-    if (!this.videoId) {
+    if (!this.videoId || !this.player) {
       return;
     }
     const target = Math.max(0, position);
@@ -503,12 +502,7 @@ export class WatchPartyController {
       this.send({ type: "seek", position: target });
       return;
     }
-    try {
-      const player = await this.ensurePlayer(this.videoId);
-      player.seekTo(target, true);
-    } catch (error) {
-      this.setStatus(errorMessage(error));
-    }
+    this.player.seekTo(target, true);
   }
 
   private groupSocketOpen(): boolean {
@@ -534,7 +528,7 @@ export class WatchPartyController {
     try {
       socket = new WebSocket(url);
     } catch {
-      this.setStatus("The watch party couldn't connect. Reconnecting…");
+      this.setStatus("The group link room couldn't connect. Reconnecting…");
       this.scheduleReconnect();
       return;
     }
@@ -599,7 +593,7 @@ export class WatchPartyController {
 
   private send(message: ClientMessage): void {
     if (!this.socket || this.socket.readyState !== WebSocket.OPEN) {
-      this.setStatus("The channel watch party isn't connected yet.");
+      this.setStatus("The group link room isn't connected yet.");
       return;
     }
     this.socket.send(JSON.stringify(message));
