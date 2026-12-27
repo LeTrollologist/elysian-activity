@@ -1,8 +1,9 @@
 # Elysian Whiteboard Activity
 
 The Discord Activity front end for Elysian's shared whiteboards. The UI is a
-static site hosted on GitHub Pages; the authoritative whiteboard data and
-WebSocket live in the Elysian API on the Elysian host.
+static site hosted on GitHub Pages at
+<https://letrollologist.github.io/elysian-activity/>; the authoritative
+whiteboard data and WebSocket live in the Elysian API on the Elysian host.
 
 ## How it works
 
@@ -38,6 +39,23 @@ These settings are required once on the Elysian Discord application:
 The Elysian bot's command registration preserves the Activity's
 `PRIMARY_ENTRY_POINT` command; do not bulk-overwrite guild commands from another
 tool without preserving it.
+
+### Unverified Activity access
+
+Elysian's Activity is not a verified public Activity. Discord limits unverified
+Activities to servers with fewer than 25 members, and only the app owner,
+developer team, and up to 50 added App Testers can launch it. To let friends
+use it:
+
+1. Add each Discord account under **App Testers** in the Developer Portal.
+2. Have them accept the email invitation.
+3. Have them enable **Developer Mode** and **Application Test Mode** in Discord
+   settings (App Testers need to paste the application ID into Application Test
+   Mode).
+4. Keep the server membership below 25 while the Activity remains unverified.
+
+Making the Activity available to everyone in larger servers requires Discord's
+Activity verification process, which is outside this repository.
 
 ## Development and deployment
 
